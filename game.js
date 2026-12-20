@@ -53,14 +53,22 @@ let timer=0,spawnIn=0,kick=0,hurt=0,aim=0,last=0;
 let enemies=[],target=null,particles=[],recent=[];
 const quota=6;
 let round=1,cleared=0,boss=null,shake=0;
-let arrivals=0,fallen=null,enemyCount=2;
-function difficulty(){
-  // Preserve a typing window for longer words as the waves accelerate.
-  const pace=.40+.60*Math.pow(.81,round-1);
+let arrivals=0,fallen=null,level=2;
+// The level is also the maximum number of zombies on screen.
+const presets=[
+  {approach:1.55,spacing:1.6,attack:1.75,runners:false},
+  {approach:1.22,spacing:1.35,attack:1.3,runners:true},
+  {approach:1,spacing:1,attack:1,runners:true},
+  {approach:.94,spacing:.68,attack:.85,runners:true},
+  {approach:.88,spacing:.48,attack:.72,runners:true}
+];
+function difficulty(wave=round){
+  const settings=presets[level-1];
+  const pace=.40+.60*Math.pow(.81,wave-1);
   return {
-    approach:(6+length*1.04)*pace/1.075,
-    spacing:(1.7+length*.36)*(.33+.59*Math.pow(.84,round-1)),
-    attack:(3.4+length*.73)*pace
+    approach:(6+length*1.04)*pace/1.075*settings.approach,
+    spacing:(1.7+length*.36)*(.33+.59*Math.pow(.84,wave-1))*settings.spacing,
+    attack:Math.max(1.6,(3.4+length*.73)*pace*settings.attack)
   };
 }
 function bossHud(){
@@ -75,7 +83,7 @@ function bossHud(){
 }
 function beginBoss(){
   const max=Math.min(8,3+round);
-  const interval=difficulty().attack;
+  const interval=Number(difficulty().attack.toFixed(1));
   const kind=(round-1)%bosses.length;
   el('boss').querySelector('strong').textContent=bosses[kind].name;
   boss={kind,max,hp:max,interval,time:interval,strike:0,stun:0,intro:2.2};
@@ -119,30 +127,38 @@ function arm(i){
   select('arms',i);
 }
 function record(){
-  const key='zombie-type-best-'+length+'-count-'+enemyCount;
+  const baseKey='zombie-type-best-'+length;
+  const key=baseKey+'-level-'+level;
   let best=score;
   let previous=0;
   try{
-    previous=Number(localStorage.getItem('zombie-type-best-'+length))||0;
+    previous=Math.max(Number(localStorage.getItem(baseKey))||0,
+      Number(localStorage.getItem(baseKey+'-count-'+level))||0);
     best=Math.max(score,Number(localStorage.getItem(key))||0);
     if(score) localStorage.setItem(key,best);
   }catch{}
-  el('best').textContent=length+'文字　'+enemyCount+'体　最高 '+best+(previous?'　前の記録 '+previous:'');
+  el('best').textContent=length+'文字　レベル'+level+'　最高 '+best+(previous?'　前の記録 '+previous:'');
+}
+function describeLevel(){
+  const first=difficulty(1);
+  const crowd=level===1?'1体ずつ':'最大'+level+'体・'+first.spacing.toFixed(1)+'秒ごと';
+  el('summary').textContent='WAVE 1　'+crowd+'　ボスのこうげきまで '+first.attack.toFixed(1)+'秒';
+  record();
 }
 function chooseLength(i){
   length=i+2;
   select('lengths',i);
-  record();
+  describeLevel();
 }
 options('arms',weapons.map((name,i)=>i+1+' '+name),arm);
 options('lengths',[2,3,4,5,6,7].map(n=>n+'字'),chooseLength);
-function chooseCount(i){
-  enemyCount=i+1;
+function chooseLevel(i){
+  level=i+1;
   select('counts',i);
-  record();
+  describeLevel();
 }
-options('counts',[1,2,3,4,5].map(n=>n+'体'),chooseCount);
-chooseCount(1);
+options('counts',['1','2','3','4','5'],chooseLevel);
+chooseLevel(1);
 arm(0);
 chooseLength(2);
 let introTime=0;
@@ -204,7 +220,7 @@ function begin(){
     particles=[];
     target=null;
     el('targets').replaceChildren();
-    spawnGroup();
+    spawn();
   }
   mode='play';
   el('menu').hidden=true;
@@ -250,19 +266,15 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden)pause();
   scoreMusic();
 });
-function spawnGroup(){
-  for(let i=0;i<enemyCount;i++)spawn(true);
-  cry(enemies.some(e=>e.runner)?'shriek':'moan');
-}
 function fitWord(e,letters){
-  const width=e.crowded ? 77/enemyCount : 24;
+  const width=e.crowded ? 77/5 : 24;
   e.label.style.fontSize=Math.min(1.95,width/(letters*.61))+'cqw';
 }
-function spawn(group=false){
+function spawn(){
   if(!boss && enemies.length+cleared>=quota)return;
-  const count=boss?1:enemyCount;
-  const lanes=Array.from({length:count},(_,i)=>i).filter(lane=>!enemies.some(e=>e.lane===lane));
-  if(!lanes.length)return;
+  const count=boss?1:level;
+  if(enemies.length>=count)return;
+  const lane=[0,-1,1,-2,2].find(slot=>!enemies.some(e=>e.lane===slot));
   const pool=pools.get(length);
   const unique=pool.filter(item=>!enemies.some(e=>e.word===item.word));
   const distinct=unique.filter(item=>!enemies.some(e=>
@@ -278,18 +290,17 @@ function spawn(group=false){
   const speed=difficulty();
   const runnerCount=Math.min(3,Math.floor(round/2));
   const slot=boss ? 0 : arrivals++%quota;
-  const runner=slot%2===1 && slot<runnerCount*2;
+  const runner=presets[level-1].runners && slot%2===1 && slot<runnerCount*2;
   const travel=runner ? speed.approach/2.35 : speed.approach;
   label.className=runner ? 'word runner' : 'word';
-  if(!boss && !group)cry(runner?'shriek':'moan');
+  if(!boss)cry(runner?'shriek':'moan');
   const name=document.createElement('div');
   name.textContent=item.word;
   const typed=document.createElement('span');
   const rest=document.createTextNode(item.remaining(''));
   label.append(name,typed,rest);
   el('targets').append(label);
-  const lane=lanes[0];
-  const offset=(lane+.5)/count-.5;
+  const offset=lane*(count>3 ? .2 : .31);
   const crowded=count>3;
   if(crowded)label.classList.add('crowded');
   label.style.left=(50+offset*100)+'%';
@@ -302,9 +313,10 @@ function remove(e){
   e.label.remove();
   enemies.splice(enemies.indexOf(e),1);
   if(target===e)target=null;
+  if(!boss && !enemies.length)spawnIn=.25;
 }
 function position(e){
-  const size=49+e.depth*(e.crowded?320/enemyCount:107);
+  const size=49+e.depth*(e.crowded?320/5:107);
   return {x:256+e.offset*(464+48*e.depth),y:122+size+e.depth*e.depth*(157-size),size};
 }
 function typeKey(key){
@@ -369,7 +381,7 @@ function typeKey(key){
       kills++;
       cleared++;
       if(cleared===quota)beginBoss();
-      else if(!enemies.length)spawnIn=.25;
+
     }
     record();
   }
@@ -438,15 +450,15 @@ function update(dt){
     }
     if(seconds!==Math.ceil(boss.time*10)/10)bossHud();
   }else{
-    spawnIn-=dt;
-    if(spawnIn<=0){
+    // A full screen pauses the reinforcement clock, so clearing a slot
+    // never brings in another enemy immediately.
+    if(enemies.length<level)spawnIn-=dt;
+    if(spawnIn<=0 && enemies.length+cleared<quota){
       if(fallen){
         fallen=null;
         hud();
-        spawnGroup();
-      }else{
-        spawn();
       }
+      spawn();
     }
   }
   for(const e of [...enemies]){
@@ -502,7 +514,7 @@ function frame(time){
         e.label.style.top='33%';
         continue;
       }
-      zombie(x+e.hit*40,y-e.hit*42,size,timer,e.hit,e.lane%3,e.damage,e.runner);
+      zombie(x+e.hit*40,y-e.hit*42,size,timer,e.hit,(e.lane+3)%3,e.damage,e.runner);
       e.label.style.top=(y-size-6)/2.88+'%';
     }
     effects();

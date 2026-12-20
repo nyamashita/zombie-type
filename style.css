@@ -15,7 +15,7 @@ rt{font:bold 2cqw system-ui;color:#ffefd3;letter-spacing:.06em;-webkit-text-stro
 #skip{position:absolute;right:2%;bottom:4%;background:#10162cbb}
 #stage{overflow:hidden}
 #panel,.word{background:#10152af5;border:2px solid #ffe2a1;box-shadow:0 0 0 3px #101022,inset 0 0 0 3px #393a58,0 6px #0006}
-#panel{position:absolute;top:39%;left:26%;width:48%;padding:1.2cqw 1cqw}
+#panel{position:absolute;top:37%;left:26%;width:48%;padding:1.2cqw 1cqw}
 h2{font-size:1.82cqw;margin:0 0 1cqw;letter-spacing:.08em}
 button{cursor:pointer;color:#e3eafa;background:#1c2741;border:1px solid #536382;font:bold 1.48cqw monospace;padding:.75cqw 1.1cqw}
 button:hover,button:focus-visible{outline:2px solid #75f7dc;outline-offset:1px}
@@ -56,3 +56,5 @@ footer{color:#b8c4da;font:14px monospace;margin-top:8px}
 #panel h2{margin-bottom:.55cqw;font-size:1.6cqw}
 #panel p{margin:.85cqw 0}
 .word.crowded{padding:.5cqw .55cqw}
+#panel #summary{color:#ffdd91;font-size:1.35cqw}
+#counts button{font-size:1.68cqw}
