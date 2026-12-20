@@ -123,9 +123,18 @@ const undead=[
 '     kppk  kppk     ',
 '    kdddk  kddk     ',
 '   kkkkkk  kkkkkk   '];
-function zombie(x,y,size,t,hit=0,variant=0,damage=0){
+function zombie(x,y,size,t,hit=0,variant=0,damage=0,runner=false){
   const palette={k:'#0d1325',g:'#82bd83',l:'#cced9c',d:'#407665',w:'#ffe6ac',r:'#ff393f',p:'#31334b',h:'#e09b56',a:['#64447c','#873750','#235771'][variant],b:['#9d649b','#da6053','#4c91a9'][variant]};
-  const stride=Math.sin(t*6+x);
+  const stride=Math.sin(t*(runner?18:6)+x);
+  if(runner){
+    Object.assign(palette,{g:'#ff6841',l:'#ffcf62',d:'#a22934',r:'#fff9ac',a:'#481c3d',b:'#ee3740'});
+    for(let i=0;i<8;i++){
+      const progress=(t*3+i*.37)%1;
+      const left=x+(i%2?1:-1)*size*(.39+progress*.19);
+      const top=y-size*(.15+progress*.65);
+      box(left,top,2,3+progress*size*.13,i%3?'#ff7045':'#ffde6a');
+    }
+  }
   const s=size/22;
   box(x-size*.39,y-2,size*.78,4,'#101224');
   undead.forEach((row,j)=>{
@@ -136,7 +145,7 @@ function zombie(x,y,size,t,hit=0,variant=0,damage=0){
       const breakPoint=(j>=11 ? 1.06-edge*.112 : 1.33-edge*.105)+(i*17+j*13)%7*.031;
       if(damage>breakPoint)continue;
       const chipped=damage>0 && breakPoint-damage<.065;
-      const step=j>17?(i<10?stride:-stride):Math.abs(stride)*.55;
+      const step=j>17?(i<10?stride:-stride):Math.abs(stride)*(runner?1.25:.55);
       box(x+(i-10)*s,y+(j-22-step)*s,Math.ceil(s),Math.ceil(s),chipped?'#9bffbf':hit && row[i]!=='k'?'#ffe7ae':color);
     }
   });

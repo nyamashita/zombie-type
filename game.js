@@ -53,21 +53,32 @@ let timer=0,spawnIn=0,kick=0,hurt=0,aim=0,last=0;
 let enemies=[],target=null,particles=[],recent=[];
 const quota=6;
 let round=1,cleared=0,boss=null,shake=0;
-const wave=()=>round;
+let arrivals=0;
+function difficulty(){
+  // Preserve a typing window for longer words as the waves accelerate.
+  const pace=.40+.60*Math.pow(.81,round-1);
+  return {
+    approach:(6+length*1.04)*pace/1.075,
+    spacing:(1.7+length*.36)*(.33+.59*Math.pow(.84,round-1)),
+    attack:(3.4+length*.73)*pace
+  };
+}
 function bossHud(){
   el('hud').hidden=mode!=='play' || !!boss?.intro;
   el('boss').hidden=!boss || boss.intro>0 || mode!=='play';
   if(!boss)return;
   el('health').textContent=boss.hp+' / '+boss.max;
   el('bar').firstElementChild.style.width=100*boss.hp/boss.max+'%';
-  const seconds=Math.ceil(boss.time);
-  el('countdown').textContent='こうげきまで '+seconds+' 秒';
+  const seconds=Math.ceil(boss.time*10)/10;
+  el('countdown').textContent='こうげきまで '+seconds.toFixed(1)+' 秒';
   el('countdown').classList.toggle('danger',seconds<=2);
 }
 function beginBoss(){
   const max=Math.min(8,3+round);
-  const interval=Math.max(2.6,(3.4+length*.73)/(1+.06*(round-1)));
+  const interval=difficulty().attack;
   boss={max,hp:max,interval,time:interval,strike:0,stun:0,intro:2.2};
+  silenceCalls();
+  cry('roar');
   impact(158,35,1.3);
   hud();
 }
@@ -138,6 +149,7 @@ el('music').onclick=()=>{
 };
 el('sound').onclick=()=>{
   muted=!muted;
+  if(muted)silenceCalls();
   el('sound').textContent=muted?'音 OFF':'音 ON';
   el('sound').blur();
   prepareSound();
@@ -168,7 +180,7 @@ function begin(){
     score=kills=streak=timer=kick=hurt=aim=0;
     hp=5;
     round=1;
-    cleared=shake=0;
+    arrivals=cleared=shake=0;
     boss=null;
     recent=[];
     enemies=[];
@@ -186,6 +198,7 @@ function begin(){
 el('start').onclick=begin;
 function menu(next){
   mode=next;
+  silenceCalls();
   bossHud();
   const paused=next==='pause';
   el('menu').hidden=false;
@@ -219,7 +232,13 @@ function spawn(){
   recent.push(item.word);
   if(recent.length>6)recent.shift();
   const label=document.createElement('div');
-  label.className='word';
+  const speed=difficulty();
+  const runnerCount=Math.min(3,Math.floor(round/2));
+  const slot=boss ? 0 : arrivals++%quota;
+  const runner=slot%2===1 && slot<runnerCount*2;
+  const travel=runner ? speed.approach/2.35 : speed.approach;
+  label.className=runner ? 'word runner' : 'word';
+  if(!boss)cry(runner?'shriek':'moan');
   const name=document.createElement('div');
   name.textContent=item.word;
   const typed=document.createElement('span');
@@ -228,8 +247,8 @@ function spawn(){
   el('targets').append(label);
   const lane=enemies.length?lanes[Math.floor(Math.random()*lanes.length)]:0;
   label.style.left=(50+lane*31)+'%';
-  enemies.push({...item,lane,label,typed,rest,input:'',damage:0,depth:0,hit:0,miss:0});
-  spawnIn=Math.max(1.1,(1.7+length*.36)/(1+wave()*.09));
+  enemies.push({...item,runner,travel,lane,label,typed,rest,input:'',damage:0,depth:0,hit:0,miss:0});
+  spawnIn=speed.spacing;
 }
 function remove(e){
   e.label.remove();
@@ -242,7 +261,10 @@ function position(e){
 }
 function typeKey(key){
   if(!enemies.length)return;
-  if(!target)target=enemies.find(e=>e.remaining(key)!==null);
+  if(!target){
+    target=enemies.filter(e=>e.remaining(key)!==null)
+      .sort((a,b)=>(1-a.depth)*a.travel-(1-b.depth)*b.travel)[0];
+  }
   const e=target||enemies[0];
   const rest=e.remaining(e.input+key);
   if(rest===null){
@@ -274,6 +296,7 @@ function typeKey(key){
     impact(115,38,.27);
     impact(570,1180,.135);
     if(boss){
+      silenceCalls();
       boss.hp--;
       boss.time=boss.interval;
       boss.stun=.28;
@@ -287,7 +310,9 @@ function typeKey(key){
         impact(186,30,.85);
         burst(x,y,210,true,true);
         boss=null;
+        cry('fall');
         round++;
+        arrivals=0;
         cleared=0;
         spawnIn=1.1;
       }
@@ -341,8 +366,10 @@ function update(dt){
       }
       return;
     }
-    const seconds=Math.ceil(boss.time);
+    const seconds=Math.ceil(boss.time*10)/10;
+    const before=boss.time;
     boss.time-=dt;
+    if(before>1.25 && boss.time<=1.25)cry('snarl');
     boss.strike=Math.max(0,boss.strike-dt);
     boss.stun=Math.max(0,boss.stun-dt);
     if(boss.time<=0){
@@ -351,13 +378,13 @@ function update(dt){
       takeHit();
       if(!hp)return;
     }
-    if(seconds!==Math.ceil(boss.time))bossHud();
+    if(seconds!==Math.ceil(boss.time*10)/10)bossHud();
   }else{
     spawnIn-=dt;
     if(spawnIn<=0)spawn();
   }
   for(const e of [...enemies]){
-    if(!boss)e.depth+=dt*Math.min(2.4,1+wave()*.075)/(6+length*1.04);
+    if(!boss)e.depth+=dt/e.travel;
     e.hit=Math.max(0,e.hit-dt);
     if(e.miss>0){
       e.miss-=dt;
@@ -401,7 +428,7 @@ function frame(time){
         e.label.style.top='33%';
         continue;
       }
-      zombie(x+e.hit*40,y-e.hit*42,size,timer,e.hit,e.lane+1,e.damage);
+      zombie(x+e.hit*40,y-e.hit*42,size,timer,e.hit,e.lane+1,e.damage,e.runner);
       e.label.style.top=(y-size-6)/2.88+'%';
     }
     effects();

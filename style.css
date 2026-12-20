@@ -40,3 +40,7 @@ footer{color:#b8c4da;font:14px monospace;margin-top:8px}
 #bar i{display:block;height:100%;background:linear-gradient(#ffad7d 20%,#f33d60 20% 75%,#bd1744 75%);transition:width .18s}
 #countdown{min-width:12cqw;text-align:center}
 #countdown.danger{color:#ff725d}
+.word.runner{border-color:#ff784a;background:#41172c}
+.word.runner::before{content:'⚡ 高速';position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding:.18cqw 1cqw;background:#ff784a;color:#200d21;font:bold 1.45cqw system-ui}
+.word.runner.active{border-color:#5affcc}
+.word.runner.miss{border-color:#ff2940}
