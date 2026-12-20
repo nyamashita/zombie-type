@@ -53,7 +53,7 @@ let timer=0,spawnIn=0,kick=0,hurt=0,aim=0,last=0;
 let enemies=[],target=null,particles=[],recent=[];
 const quota=6;
 let round=1,cleared=0,boss=null,shake=0;
-let arrivals=0,fallen=null;
+let arrivals=0,fallen=null,enemyCount=2;
 function difficulty(){
   // Preserve a typing window for longer words as the waves accelerate.
   const pace=.40+.60*Math.pow(.81,round-1);
@@ -119,13 +119,15 @@ function arm(i){
   select('arms',i);
 }
 function record(){
-  const key='zombie-type-best-'+length;
+  const key='zombie-type-best-'+length+'-count-'+enemyCount;
   let best=score;
+  let previous=0;
   try{
+    previous=Number(localStorage.getItem('zombie-type-best-'+length))||0;
     best=Math.max(score,Number(localStorage.getItem(key))||0);
     if(score) localStorage.setItem(key,best);
   }catch{}
-  el('best').textContent=length+'文字　最高 '+best;
+  el('best').textContent=length+'文字　'+enemyCount+'体　最高 '+best+(previous?'　前の記録 '+previous:'');
 }
 function chooseLength(i){
   length=i+2;
@@ -134,6 +136,13 @@ function chooseLength(i){
 }
 options('arms',weapons.map((name,i)=>i+1+' '+name),arm);
 options('lengths',[2,3,4,5,6,7].map(n=>n+'字'),chooseLength);
+function chooseCount(i){
+  enemyCount=i+1;
+  select('counts',i);
+  record();
+}
+options('counts',[1,2,3,4,5].map(n=>n+'体'),chooseCount);
+chooseCount(1);
 arm(0);
 chooseLength(2);
 let introTime=0;
@@ -195,7 +204,7 @@ function begin(){
     particles=[];
     target=null;
     el('targets').replaceChildren();
-    spawn();
+    spawnGroup();
   }
   mode='play';
   el('menu').hidden=true;
@@ -218,6 +227,7 @@ function showMenu(paused){
   el('menu').hidden=false;
   el('hud').hidden=el('targets').hidden=true;
   el('lengths').hidden=paused;
+  el('level').hidden=paused;
   el('heading').textContent=paused?'ひと休み':'ひらがなの文字数';
   el('hint').textContent=paused?'Enter でつづける':'半角英字で入力　し → shi / si　ち → chi / ti';
   el('start').textContent=paused?'▶　つづける　Enter':'▶　ゲーム開始　Enter';
@@ -240,9 +250,18 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden)pause();
   scoreMusic();
 });
-function spawn(){
+function spawnGroup(){
+  for(let i=0;i<enemyCount;i++)spawn(true);
+  cry(enemies.some(e=>e.runner)?'shriek':'moan');
+}
+function fitWord(e,letters){
+  const width=e.crowded ? 77/enemyCount : 24;
+  e.label.style.fontSize=Math.min(1.95,width/(letters*.61))+'cqw';
+}
+function spawn(group=false){
   if(!boss && enemies.length+cleared>=quota)return;
-  const lanes=[0,-1,1].filter(lane=>!enemies.some(e=>e.lane===lane));
+  const count=boss?1:enemyCount;
+  const lanes=Array.from({length:count},(_,i)=>i).filter(lane=>!enemies.some(e=>e.lane===lane));
   if(!lanes.length)return;
   const pool=pools.get(length);
   const unique=pool.filter(item=>!enemies.some(e=>e.word===item.word));
@@ -262,16 +281,21 @@ function spawn(){
   const runner=slot%2===1 && slot<runnerCount*2;
   const travel=runner ? speed.approach/2.35 : speed.approach;
   label.className=runner ? 'word runner' : 'word';
-  if(!boss)cry(runner?'shriek':'moan');
+  if(!boss && !group)cry(runner?'shriek':'moan');
   const name=document.createElement('div');
   name.textContent=item.word;
   const typed=document.createElement('span');
   const rest=document.createTextNode(item.remaining(''));
   label.append(name,typed,rest);
   el('targets').append(label);
-  const lane=enemies.length?lanes[Math.floor(Math.random()*lanes.length)]:0;
-  label.style.left=(50+lane*31)+'%';
-  enemies.push({...item,runner,travel,lane,label,typed,rest,input:'',damage:0,depth:0,hit:0,miss:0});
+  const lane=lanes[0];
+  const offset=(lane+.5)/count-.5;
+  const crowded=count>3;
+  if(crowded)label.classList.add('crowded');
+  label.style.left=(50+offset*100)+'%';
+  const enemy={...item,runner,travel,lane,offset,crowded,label,typed,rest,input:'',damage:0,depth:0,hit:0,miss:0};
+  fitWord(enemy,rest.data.length);
+  enemies.push(enemy);
   spawnIn=speed.spacing;
 }
 function remove(e){
@@ -280,8 +304,8 @@ function remove(e){
   if(target===e)target=null;
 }
 function position(e){
-  const size=49+e.depth*107;
-  return {x:256+e.lane*(126+e.depth*46),y:171+e.depth*108,size};
+  const size=49+e.depth*(e.crowded?320/enemyCount:107);
+  return {x:256+e.offset*(464+48*e.depth),y:122+size+e.depth*e.depth*(157-size),size};
 }
 function typeKey(key){
   if(!enemies.length)return;
@@ -301,12 +325,12 @@ function typeKey(key){
   e.input+=key;
   e.typed.textContent=e.input;
   e.rest.data=rest;
-  e.label.style.fontSize=Math.min(1.95,40/(e.input.length+rest.length))+'cqw';
+  fitWord(e,e.input.length+rest.length);
   e.label.classList.add('active');
   e.label.classList.remove('miss');
   e.hit=.065;
   kick=1;
-  aim=e.lane;
+  aim=e.offset*3;
   fire();
   streak++;
   score+=10+Math.min(10,Math.floor(streak/10));
@@ -403,6 +427,7 @@ function update(dt){
     const before=boss.time;
     boss.time-=dt;
     if(before>1.25 && boss.time<=1.25)cry('snarl');
+    if(before>.92 && boss.time<=.92)attackSound(boss.kind);
     boss.strike=Math.max(0,boss.strike-dt);
     boss.stun=Math.max(0,boss.stun-dt);
     if(boss.time<=0){
@@ -418,8 +443,10 @@ function update(dt){
       if(fallen){
         fallen=null;
         hud();
+        spawnGroup();
+      }else{
+        spawn();
       }
-      spawn();
     }
   }
   for(const e of [...enemies]){
@@ -459,7 +486,7 @@ function frame(time){
   if(mode==='play'||mode==='defeat'){
     ctx.save();
     ctx.translate(Math.round(shake*16*Math.sin(timer*94)),Math.round(shake*12*Math.cos(timer*121)));
-    scene(timer);
+    battlefield(timer,fallen ? round-1 : round);
     if(fallen)collapse(timer,fallen,spawnIn);
     if(boss?.intro){
       reveal(timer,boss);
@@ -475,7 +502,7 @@ function frame(time){
         e.label.style.top='33%';
         continue;
       }
-      zombie(x+e.hit*40,y-e.hit*42,size,timer,e.hit,e.lane+1,e.damage,e.runner);
+      zombie(x+e.hit*40,y-e.hit*42,size,timer,e.hit,e.lane%3,e.damage,e.runner);
       e.label.style.top=(y-size-6)/2.88+'%';
     }
     effects();
@@ -484,7 +511,8 @@ function frame(time){
     if(boss)ctx.translate(47,13);
     gunView(gun,timer,kick,aim);
     ctx.restore();
-    if(hurt)injury(hurt);
+    if(boss)cast(timer,boss);
+    if(hurt)injury(hurt,boss?.kind);
   }else{
     scene(time/1000);
     zombie(66,254,123,time/1000,0,0);

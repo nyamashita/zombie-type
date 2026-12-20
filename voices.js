@@ -114,3 +114,32 @@ function defeatVoice(pitch){
   source.start(now);
   source.stop(now+1.46);
 }
+
+function attackSound(kind){
+  if(!audio || muted)return;
+  const now=audio.currentTime;
+  const repeats=[1,5,4,7][kind];
+  for(let i=0;i<repeats;i++){
+    const at=now+i*.11;
+    const duration=[.92,.24,.38,.16][kind];
+    const source=kind===0?audio.createBufferSource():audio.createOscillator();
+    const gain=audio.createGain();
+    if(kind===0){
+      source.buffer=voiceBuffers.get('roar') || makeCall(calls.roar);
+      source.playbackRate.value=1.8;
+    }else{
+      source.type=kind===2?'sine':'triangle';
+      const start=[0,620,1540,940][kind]+i*80;
+      source.frequency.setValueAtTime(start,at);
+      source.frequency.exponentialRampToValueAtTime([0,94,520,1420][kind],at+duration);
+    }
+    gain.gain.setValueAtTime(.001,at);
+    gain.gain.linearRampToValueAtTime(kind===0 ? .12 : .085,at+duration*.22);
+    gain.gain.exponentialRampToValueAtTime(.001,at+duration);
+    source.connect(gain).connect(output);
+    playingCalls.add(source);
+    source.onended=()=>playingCalls.delete(source);
+    source.start(at);
+    source.stop(at+duration);
+  }
+}

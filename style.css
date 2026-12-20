@@ -15,7 +15,7 @@ rt{font:bold 2cqw system-ui;color:#ffefd3;letter-spacing:.06em;-webkit-text-stro
 #skip{position:absolute;right:2%;bottom:4%;background:#10162cbb}
 #stage{overflow:hidden}
 #panel,.word{background:#10152af5;border:2px solid #ffe2a1;box-shadow:0 0 0 3px #101022,inset 0 0 0 3px #393a58,0 6px #0006}
-#panel{position:absolute;top:49%;left:26%;width:48%;padding:1.5cqw 1cqw}
+#panel{position:absolute;top:39%;left:26%;width:48%;padding:1.2cqw 1cqw}
 h2{font-size:1.82cqw;margin:0 0 1cqw;letter-spacing:.08em}
 button{cursor:pointer;color:#e3eafa;background:#1c2741;border:1px solid #536382;font:bold 1.48cqw monospace;padding:.75cqw 1.1cqw}
 button:hover,button:focus-visible{outline:2px solid #75f7dc;outline-offset:1px}
@@ -24,7 +24,7 @@ button[aria-pressed=true],#start{background:#ffce70;color:#201628;border-color:#
 p{font-size:1.35cqw;color:#b6c8e0;margin:1.15cqw 0}
 nav,footer,#hud{display:flex;justify-content:space-between;align-items:center}
 nav{margin-top:12px}
-#arms,#lengths{display:flex;gap:.6cqw;justify-content:center}
+#arms,#lengths,#counts{display:flex;gap:.6cqw;justify-content:center}
 footer{color:#b8c4da;font:14px monospace;margin-top:8px}
 #hud{position:absolute;inset:0 0 auto;background:#090e22db;padding:.65cqw 2cqw;font:bold 1.85cqw monospace;color:#ffe2a1}
 #life{color:#ff697a;letter-spacing:.2em}
@@ -50,3 +50,9 @@ footer{color:#b8c4da;font:14px monospace;margin-top:8px}
 #points{font:bold 3.3cqw monospace;color:#ffdf89}
 #home{margin-top:1.8cqw;font-size:1.8cqw;padding:1cqw 3cqw;background:#ffcf79;color:#211429;box-shadow:0 .4cqw #ac5030}
 @keyframes appear{from{opacity:0}to{opacity:1}}
+
+#level{margin-top:1cqw}
+#counts button{min-width:6cqw}
+#panel h2{margin-bottom:.55cqw;font-size:1.6cqw}
+#panel p{margin:.85cqw 0}
+.word.crowded{padding:.5cqw .55cqw}

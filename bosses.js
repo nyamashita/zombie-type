@@ -56,7 +56,7 @@ function drawBoss(t,enemy,hit){
         box(i*6,j*6,6,6,hit && row[i]!=='k'?'#fff3c4':palette[row[i]]);
       }
     });
-    const x=146+wind*27-strike*80;
+    const x=146+wind*27-strike*25;
     const y=94-wind*100+strike*22;
     for(let i=0;i<9;i++){
       const u=i/8;
@@ -71,7 +71,7 @@ function drawBoss(t,enemy,hit){
       box(finger-7,y-12,14,31,light);
       box(finger-7,y-12,14,7,shine);
       if(!rock)line(finger-4,y+17,finger-13,y+34,6,'#fff0ba');
-      if(strike>.62)line(finger,y+15,finger+73,y-74,4,shine);
+
     }
     ctx.restore();
   }

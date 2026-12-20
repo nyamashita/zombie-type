@@ -194,8 +194,8 @@ function hydra(t,boss,hit){
   for(const side of [-1,1]){
     const elbowX=256+side*(105+lift*48);
     const elbowY=226-lift*37;
-    const x=256+side*(150+lift*22-thrust*107);
-    const y=204-lift*94+thrust*32+Math.sin(t*3)*4;
+    const x=256+side*(150+lift*12-thrust*18);
+    const y=204-lift*16+thrust*10+Math.sin(t*3)*4;
     limb(256+side*64,212,elbowX,elbowY,22);
     limb(elbowX,elbowY,x,y,17);
     disk(Math.round(x),Math.round(y),23,ink);
@@ -206,7 +206,7 @@ function hydra(t,boss,hit){
       box(finger-5,y,11,14,light);
       box(finger-5,y+12,10,9,gold);
       line(finger-3,y+19,finger-side*9,y+29,5,cream);
-      if(swipe>.32 && swipe<.9)line(finger,y+28,finger+side*69,y-53,3,'#fff3ac');
+
     }
   }
   ctx.restore();
@@ -314,7 +314,7 @@ function march(t){
   if(t>4.55)box(0,0,512,288,'rgba(7,9,22,'+Math.min(1,(t-4.55)*3)+')');
 }
 
-function injury(power){
+function injury(power,kind){
   ctx.save();
   ctx.globalAlpha=power;
   box(0,0,512,288,'#bc002648');
@@ -326,7 +326,11 @@ function injury(power){
       else box(edge===1?0:512-size,0,size,288,'#f3102738');
     }
   }
-  for(let i=0;i<3;i++){
+  if(kind===2){
+    for(let i=0;i<14;i++)shard(i*39,286,20+(i*17)%47);
+  }else if(kind===0 || kind===1){
+    for(let i=0;i<18;i++)flame(i*30,286,18+(i*19)%26);
+  }else for(let i=0;i<3;i++){
     const x=366+i*26;
     line(x,32,x-141,228,5,'#ac0528');
     line(x,32,x-104,177,2,'#ffcfb4');
