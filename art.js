@@ -150,7 +150,7 @@ const undead=[
 '     kppk  kppk     ',
 '    kdddk  kddk     ',
 '   kkkkkk  kkkkkk   '];
-function zombie(x,y,size,t,hit=0,variant=0){
+function zombie(x,y,size,t,hit=0,variant=0,damage=0){
   const palette={k:'#0d1325',g:'#82bd83',l:'#cced9c',d:'#407665',w:'#ffe6ac',r:'#ff393f',p:'#31334b',h:'#e09b56',a:['#64447c','#873750','#235771'][variant],b:['#9d649b','#da6053','#4c91a9'][variant]};
   const stride=Math.sin(t*6+x);
   const s=size/22;
@@ -159,8 +159,12 @@ function zombie(x,y,size,t,hit=0,variant=0){
     for(let i=0;i<row.length;i++){
       const color=palette[row[i]];
       if(!color)continue;
+      const edge=Math.abs(i-9.5);
+      const breakPoint=(j>=11 ? 1.06-edge*.112 : 1.33-edge*.105)+(i*17+j*13)%7*.031;
+      if(damage>breakPoint)continue;
+      const chipped=damage>0 && breakPoint-damage<.065;
       const step=j>17?(i<10?stride:-stride):Math.abs(stride)*.55;
-      box(x+(i-10)*s,y+(j-22-step)*s,Math.ceil(s),Math.ceil(s),hit?'#ffdad0':color);
+      box(x+(i-10)*s,y+(j-22-step)*s,Math.ceil(s),Math.ceil(s),chipped?'#9bffbf':hit && row[i]!=='k'?'#ffe7ae':color);
     }
   });
 }
@@ -172,89 +176,4 @@ function scene(t){
     line(x-5,y+flap,x,y,2,'#17152c');line(x,y,x+5,y+flap,2,'#17152c');
   }
   for(let i=0;i<32;i++)box((i*157+t*4)%512,171+Math.sin(t+i)*8+(i*67)%100,2,1,'#ffcd73');
-}
-// Draw successive cross sections from muzzle to receiver in screen space.
-function gunView(id,t,kick,aim){
-  const pistol=id===0, shotgun=id===2, ak=id===3;
-  const ink='#080e1a', dark='#222939',steel='#515c70',silver='#a2acba';
-  const mx=256+aim*42, my=(pistol?222:199)+Math.sin(t*2)-kick*10;
-  const slope=.84-aim*.35;
-  const axis=d=>mx+slope*d;
-  function part(start,end,width,colors){
-    for(let d=start;d<end;d++){
-      const w=Math.round(width*(1+d*.012));
-      let left=axis(d)-w;
-      for(const [portion,color] of colors){
-        box(left,my+d,w*portion+1,1,color);
-        left+=w*portion;
-      }
-    }
-  }
-  const metal=[[.12,ink],[.34,dark],[.15,silver],[.59,steel],[.23,dark],[.57,ink]];
-  const wood=[[.12,ink],[.38,'#743728'],[.14,'#ffb45e'],[.55,'#b8592d'],[.53,'#733624'],[.28,ink]];
-  if(kick>.5){
-    for(let i=0;i<13;i++){
-      const a=i*2.4;
-      line(mx,my,mx+Math.cos(a)*(12+i*2),my-15+Math.sin(a)*24,4,'#ff892c');
-    }
-    disk(Math.round(mx),Math.round(my-6),12,'#ffde61');
-    disk(Math.round(mx),Math.round(my-5),7,'#fffde5');
-  }
-  if(!pistol){
-    part(0,56,shotgun?8:6,metal);
-    part(0,4,shotgun?9:8,metal);
-    if(shotgun){
-      box(mx-1,my-3,3,4,'#ff552c');
-      part(24,55,15,wood);
-      for(let d=26;d<54;d+=4)part(d,d+1,15,[[2,'#47202a']]);
-      part(5,66,7,metal);
-    }else{
-      part(12,18,10,metal);
-      if(ak){
-        part(20,54,13,wood);
-        part(22,49,8,wood);
-        for(const d of [26,32,38])box(axis(d)-14,my+d,6,3,ink);
-      }else{
-        part(19,55,13,metal);
-        for(let d=22;d<49;d+=4)part(d,d+2,13,[[.4,ink],[.7,steel],[.9,dark]]);
-      }
-      const x=axis(11);
-      line(x-7,my+11,x-7,my-4,3,ink);
-      line(x+6,my+11,x+6,my-4,3,ink);
-      if(!ak)box(x-5,my-6,13,3,ink);
-      box(x,my-2,2,12,ink);
-      box(x,my-2,2,2,'#fda148');
-    }
-    line(axis(40)-18,my+48,227,288,29,'#182134');
-    line(axis(40)-18,my+46,228,288,9,'#415365');
-    for(let i=0;i<4;i++)line(axis(35+i*5)-22,my+41+i*5,axis(35+i*5)-10,my+35+i*5,5,i%2?dark:steel);
-  }
-  const start=pistol?0:52;
-  part(start,110,pistol?14:15,metal);
-  part(start+3,110,pistol?9:10,[[.12,ink],[.16,silver],[1.46,steel],[.26,dark]]);
-  if(pistol){
-    box(mx-2,my-4,5,6,ink);
-    box(mx-1,my-3,2,2,'#ffddb1');
-    for(let d=23;d<41;d+=3)line(axis(d)-19,my+d,axis(d)-12,my+d-4,2,ink);
-    part(39,55,15,metal);
-    box(axis(44)-17,my+44,35,22,ink);
-    box(axis(44)-14,my+46,29,15,dark);
-    box(axis(44)-5,my+48,11,18,steel);
-  }
-  if(!shotgun){
-    const d=pistol?33:62;
-    const x=axis(d);
-    box(x-17,my+d,35,7,ink);
-    for(const sign of [-1,1]){
-      box(x+sign*10-6,my+d-7,13,10,ink);
-      box(x+sign*10-5,my+d-6,11,2,steel);
-      box(x+sign*10-1,my+d-3,3,2,'#e7ddad');
-    }
-    if(ak)line(x+21,my+d+12,x+45,my+d+6,6,ink);
-    if(id===1){
-      box(x-8,my+d-11,17,17,ink);
-      disk(Math.round(x),Math.round(my+d-5),4,steel);
-      disk(Math.round(x),Math.round(my+d-5),2,ink);
-    }
-  }
 }
