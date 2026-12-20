@@ -48,14 +48,15 @@ function fire(){
   source.start();
 }
 
-let mode='title',gun=0,length=4,score=0,kills=0,hp=5,streak=0;
+let mode='opening',gun=0,length=4,score=0,kills=0,hp=5,streak=0;
 let timer=0,spawnIn=0,kick=0,hurt=0,aim=0,last=0;
 let enemies=[],target=null,particles=[],recent=[];
 const quota=6;
 let round=1,cleared=0,boss=null,shake=0;
 const wave=()=>round;
 function bossHud(){
-  el('boss').hidden=!boss || mode!=='play';
+  el('hud').hidden=mode!=='play' || !!boss?.intro;
+  el('boss').hidden=!boss || boss.intro>0 || mode!=='play';
   if(!boss)return;
   el('health').textContent=boss.hp+' / '+boss.max;
   el('bar').firstElementChild.style.width=100*boss.hp/boss.max+'%';
@@ -66,8 +67,8 @@ function bossHud(){
 function beginBoss(){
   const max=Math.min(8,3+round);
   const interval=Math.max(2.6,(3.4+length*.73)/(1+.06*(round-1)));
-  boss={max,hp:max,interval,time:interval,strike:0,stun:0};
-  spawn();
+  boss={max,hp:max,interval,time:interval,strike:0,stun:0,intro:2.2};
+  impact(158,35,1.3);
   hud();
 }
 function takeHit(){
@@ -117,6 +118,24 @@ options('arms',weapons.map((name,i)=>i+1+' '+name),arm);
 options('lengths',[2,3,4,5,6,7].map(n=>n+'字'),chooseLength);
 arm(0);
 chooseLength(2);
+let introTime=0;
+function skipOpening(){
+  if(mode!=='opening')return;
+  mode='title';
+  document.querySelector('main').classList.remove('opening');
+  el('skip').hidden=true;
+  el('menu').hidden=false;
+}
+el('skip').onclick=skipOpening;
+document.addEventListener('pointerdown',prepareSound,{once:true});
+document.addEventListener('keydown',prepareSound,{once:true});
+el('music').onclick=()=>{
+  musicEnabled=!musicEnabled;
+  el('music').textContent=musicEnabled?'BGM ON':'BGM OFF';
+  el('music').blur();
+  prepareSound();
+  scoreMusic();
+};
 el('sound').onclick=()=>{
   muted=!muted;
   el('sound').textContent=muted?'音 OFF':'音 ON';
@@ -180,7 +199,10 @@ function menu(next){
 }
 function pause(){if(mode==='play')menu('pause');}
 window.addEventListener('blur',pause);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)pause();
+  scoreMusic();
+});
 function spawn(){
   if(!boss && enemies.length+cleared>=quota)return;
   const lanes=[0,-1,1].filter(lane=>!enemies.some(e=>e.lane===lane));
@@ -282,6 +304,13 @@ function typeKey(key){
 window.addEventListener('keydown',event=>{
   if(event.ctrlKey||event.metaKey||event.altKey||event.repeat||event.isComposing)return;
   const key=event.key;
+  if(mode==='opening'){
+    if(['Enter','Escape',' '].includes(key)){
+      event.preventDefault();
+      skipOpening();
+    }
+    return;
+  }
   if(key==='Enter' && mode!=='play'){
     if(event.target instanceof HTMLButtonElement && event.target!==el('start'))return;
     event.preventDefault();
@@ -292,17 +321,32 @@ window.addEventListener('keydown',event=>{
 });
 function update(dt){
   timer+=dt;
+  for(const p of particles){
+    p.x+=p.vx*dt;
+    p.y+=p.vy*dt;
+    p.vy+=330*dt;
+    p.life-=dt;
+  }
+  particles=particles.filter(p=>p.life>0);
   kick=Math.max(0,kick-dt*7);
   hurt=Math.max(0,hurt-dt*3);
   if(!target&&!kick)aim*=Math.exp(-dt*7);
   shake=Math.max(0,shake-dt);
   if(boss){
+    if(boss.intro>0){
+      boss.intro=Math.max(0,boss.intro-dt);
+      if(!boss.intro){
+        spawn();
+        hud();
+      }
+      return;
+    }
     const seconds=Math.ceil(boss.time);
     boss.time-=dt;
     boss.strike=Math.max(0,boss.strike-dt);
     boss.stun=Math.max(0,boss.stun-dt);
     if(boss.time<=0){
-      boss.strike=.28;
+      boss.strike=.52;
       boss.time=boss.interval;
       takeHit();
       if(!hp)return;
@@ -325,22 +369,31 @@ function update(dt){
       if(!hp)return;
     }
   }
-  for(const p of particles){
-    p.x+=p.vx*dt;
-    p.y+=p.vy*dt;
-    p.vy+=330*dt;
-    p.life-=dt;
-  }
-  particles=particles.filter(p=>p.life>0);
+
 }
 function frame(time){
   const dt=Math.min(.06,(time-last)/1000);
   last=time;
+  scoreMusic();
+  if(mode==='opening'){
+    introTime+=dt;
+    opening(introTime);
+    if(introTime>=2.85)skipOpening();
+    requestAnimationFrame(frame);
+    return;
+  }
   if(mode==='play')update(dt);
   if(mode==='play'){
     ctx.save();
     ctx.translate(Math.round(shake*16*Math.sin(timer*94)),Math.round(shake*12*Math.cos(timer*121)));
     scene(timer);
+    if(boss?.intro){
+      reveal(timer,boss);
+      effects();
+      ctx.restore();
+      requestAnimationFrame(frame);
+      return;
+    }
     for(const e of enemies){
       const {x,y,size}=position(e);
       if(boss){
@@ -362,7 +415,7 @@ function frame(time){
     scene(time/1000);
     zombie(66,254,123,time/1000,0,0);
     zombie(448,254,123,time/1000,0,1);
-    logo();
+
   }
   requestAnimationFrame(frame);
 }

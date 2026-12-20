@@ -100,33 +100,6 @@ landscape();
 const backdrop=document.createElement('canvas');
 backdrop.width=512;backdrop.height=288;
 backdrop.getContext('2d').drawImage(canvas,0,0);
-const glyphs={
- Z:'11111 00001 00010 00100 01000 10000 11111',
- O:'01110 11011 10001 10001 10001 11011 01110',
- M:'10001 11011 11111 10101 10001 10001 10001',
- B:'11110 10001 10001 11110 10001 10001 11110',
- I:'111 010 010 010 010 010 111',
- E:'11111 10000 10000 11110 10000 10000 11111',
- T:'11111 00100 00100 00100 00100 00100 00100',
- Y:'10001 10001 01010 00100 00100 00100 00100',
- P:'11110 10001 10001 11110 10000 10000 10000'
-};
-function logo(){
-  for(const pad of [4,2,0]){
-    let x=55;
-    for(const char of 'ZOMBIE TYPE'){
-      if(char===' '){x+=12;continue;}
-      const rows=glyphs[char].split(' ');
-      rows.forEach((row,j)=>[...row].forEach((v,i)=>{
-        if(v==='0')return;
-        const color=['#fffcdb','#fff4b9','#ffe997','#ffcc65','#ffa750','#ff8147','#e25445'][j];
-        if(pad===4)box(x+i*7,49+j*9,8,12,'#311831');
-        box(x+i*7-pad,43+j*9-pad,8+2*pad,9+2*pad,pad===4?'#0c1024':pad?'#713347':color);
-      }));
-      x+=(rows[0].length+1)*7;
-    }
-  }
-}
 const undead=[
 '       kkkkkkk      ',
 '     kkgggggggkk    ',
