@@ -60,7 +60,7 @@ function bossHud(){
   el('health').textContent=boss.hp+' / '+boss.max;
   el('bar').firstElementChild.style.width=100*boss.hp/boss.max+'%';
   const seconds=Math.ceil(boss.time);
-  el('countdown').textContent='攻撃まで '+seconds+' 秒';
+  el('countdown').textContent='こうげきまで '+seconds+' 秒';
   el('countdown').classList.toggle('danger',seconds<=2);
 }
 function beginBoss(){
@@ -172,9 +172,9 @@ function menu(next){
   el('menu').hidden=false;
   el('hud').hidden=el('targets').hidden=true;
   el('lengths').hidden=paused;
-  el('heading').textContent=paused?'一時停止':'撃破 '+kills+' 体　スコア '+score;
-  el('hint').textContent=paused?'Enter で再開':'読み仮名の文字数を選んで再挑戦';
-  el('start').textContent=paused?'▶　再開　Enter':'▶　もう一度　Enter';
+  el('heading').textContent=paused?'ひと休み':'たおした数 '+kills+' 体　スコア '+score;
+  el('hint').textContent=paused?'Enter でつづける':'文字数を選んでもう一度';
+  el('start').textContent=paused?'▶　つづける　Enter':'▶　もう一度　Enter';
   el('start').focus({preventScroll:true});
   if(!paused){record();score=0;}
 }
