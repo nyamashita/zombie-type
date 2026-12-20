@@ -1,11 +1,28 @@
 <!doctype html>
-<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DEAD LETTER</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#101417;color:#ede8d6;font:15px monospace}main{width:min(1080px,96vw);margin:3vh auto}header,aside,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{color:#ffd275;font-size:clamp(24px,4vw,44px);letter-spacing:.12em;margin:0}small,p,footer{color:#c3c0ae}#stage{position:relative;margin:14px 0;border:2px solid #515948;background:#111}canvas{display:block;width:100%;height:auto;image-rendering:pixelated}#overlay{position:absolute;inset:0;background:#0d1113c9;display:grid;place-content:center;text-align:center;padding:16px}#overlay[hidden]{display:none}h2{font-size:clamp(20px,4vw,40px);margin:0;color:#ffd275}button{background:#202823;border:1px solid #697463;color:#eee8d6;padding:8px 12px;font:inherit;cursor:pointer}button[aria-pressed=true],#start{background:#ffd275;color:#17180f;border-color:#ffd275}button:focus-visible{outline:2px solid white;outline-offset:2px}#start{justify-self:center}footer{margin-top:12px}
-</style>
-<main><header><h1>DEAD LETTER</h1><small>ゾンビ・タイピング</small></header>
-<div id="stage"><canvas id="screen" width="480" height="270" aria-label="ゾンビが接近する一人称ゲーム画面"></canvas><div id="overlay"><h2 id="title">夜明けまで生き残れ</h2><p id="message">敵の英単語を入力。正しい文字を打つたびに発射。</p><button id="start">開始 ［Enter］</button></div></div>
-<aside><div id="arms" aria-label="銃の切り替え"></div><button id="sound" aria-pressed="false">消音</button></aside>
-<footer><span>半角英字で入力 · 1–4 銃切替 · Esc 一時停止</span><span id="record"></span></footer></main>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zombie Type</title>
+<link rel="stylesheet" href="style.css">
+<main>
+  <div id="stage">
+    <canvas width="512" height="288" aria-label="月夜の古城と墓地"></canvas>
+    <div id="hud" hidden><b id="life"></b><span id="wave"></span><span id="score"></span></div>
+    <div id="targets"></div>
+    <section id="menu">
+      <h1>Zombie Type</h1>
+      <div id="panel">
+        <h2 id="heading">読み仮名の文字数</h2>
+        <div id="lengths"></div>
+        <p id="hint">半角英字で入力　し → shi / si　ち → chi / ti</p>
+        <button id="start">▶　ゲーム開始　Enter</button>
+      </div>
+    </section>
+  </div>
+  <nav><div id="arms"></div><button id="sound">音 ON</button></nav>
+  <footer><span>1–4　武器変更　 /　 Esc　一時停止</span><span id="best"></span></footer>
+</main>
+<script src="kana.js"></script>
+<script src="art.js"></script>
 <script src="game.js"></script>
 </html>

@@ -1,0 +1,28 @@
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:#090d1a;color:#fff4d6;font-family:system-ui,sans-serif}
+main{width:min(1120px,98vw,calc((100svh - 106px)*1.7778));container-type:inline-size}
+#stage{position:relative;border:2px solid #79789a;box-shadow:0 0 0 3px #181d34,0 14px 55px #0008}
+canvas{display:block;width:100%;image-rendering:pixelated}
+[hidden]{display:none!important}
+#menu{position:absolute;inset:0;text-align:center}
+h1{position:absolute;clip-path:inset(100%)}
+#panel,.word{background:#10152af5;border:2px solid #ffe2a1;box-shadow:0 0 0 3px #101022,inset 0 0 0 3px #393a58,0 6px #0006}
+#panel{position:absolute;top:49%;left:26%;width:48%;padding:1.5cqw 1cqw}
+h2{font-size:1.82cqw;margin:0 0 1cqw;letter-spacing:.08em}
+button{cursor:pointer;color:#e3eafa;background:#1c2741;border:1px solid #536382;font:bold 1.48cqw monospace;padding:.75cqw 1.1cqw}
+button:hover,button:focus-visible{outline:2px solid #75f7dc;outline-offset:1px}
+button[aria-pressed=true],#start{background:#ffce70;color:#201628;border-color:#fff0b9;box-shadow:inset 0 -.32cqw #ce7645}
+#start{font-size:1.65cqw;padding:.85cqw 2.8cqw}
+p{font-size:1.35cqw;color:#b6c8e0;margin:1.15cqw 0}
+nav,footer,#hud{display:flex;justify-content:space-between;align-items:center}
+nav{margin-top:12px}
+#arms,#lengths{display:flex;gap:.6cqw;justify-content:center}
+footer{color:#b8c4da;font:14px monospace;margin-top:8px}
+#hud{position:absolute;inset:0 0 auto;background:#090e22db;padding:.65cqw 2cqw;font:bold 1.85cqw monospace;color:#ffe2a1}
+#life{color:#ff697a;letter-spacing:.2em}
+.word{position:absolute;transform:translate(-50%,-100%);text-align:center;padding:.55cqw 1cqw;min-width:14cqw;font:bold 1.95cqw monospace;white-space:nowrap}
+.word div{font:bold 1.65cqw system-ui;color:#c8d4ee}
+.word.active{border-color:#5affcc;color:white;background:#092a35}
+.word span{color:#56f6be}
+.word.miss{border-color:#fc535a}
+@media(max-width:750px){footer{font-size:10px}nav{margin-top:6px}nav button{font-size:12px}}
