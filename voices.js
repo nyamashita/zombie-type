@@ -1,10 +1,10 @@
 // Pitch contour, breath noise and two moving vocal resonances for each call.
 const calls={
+  pain:{duration:.45,pitch:[195,146,87,60],throat:[730,400],mouth:[1260,778],breath:.26,level:.62},
   moan:{duration:.86, pitch:[85,123,75,48], throat:[390,610], mouth:[950,730], breath:.14, level:.28},
   shriek:{duration:.57, pitch:[172,410,302,128], throat:[670,1030], mouth:[1600,2040], breath:.23, level:.23},
   roar:{duration:1.87, pitch:[51,118,83,34], throat:[280,640], mouth:[1140,480], breath:.32, level:.52},
   snarl:{duration:.66, pitch:[64,150,77,42], throat:[370,740], mouth:[880,1300], breath:.29, level:.39},
-  fall:{duration:1.28, pitch:[145,110,48,28], throat:[750,260], mouth:[1480,470], breath:.25, level:.4}
 };
 const voiceBuffers=new Map();
 const playingCalls=new Set();
@@ -53,4 +53,64 @@ function cry(name){
   playingCalls.add(source);
   source.onended=()=>playingCalls.delete(source);
   source.start();
+}
+
+function damageSound(){
+  if(!audio||muted)return;
+  const now=audio.currentTime;
+  const noise=audio.createBufferSource();
+  noise.buffer=shots[2];
+  noise.playbackRate.value=.68;
+  const filter=audio.createBiquadFilter();
+  filter.type='lowpass';
+  filter.frequency.setValueAtTime(3000,now);
+  filter.frequency.exponentialRampToValueAtTime(135,now+.2);
+  noise.connect(filter).connect(output);
+  noise.start(now,0,.32);
+  impact(246,31,.45);
+  cry('pain');
+  for(const delay of [.16,.32]){
+    const pulse=audio.createOscillator();
+    const volume=audio.createGain();
+    pulse.frequency.value=92;
+    volume.gain.setValueAtTime(.38,now+delay);
+    volume.gain.exponentialRampToValueAtTime(.001,now+delay+.16);
+    pulse.connect(volume).connect(output);
+    pulse.start(now+delay);
+    pulse.stop(now+delay+.16);
+  }
+}
+
+// Shape a pitched buzz with moving vowel resonances and a short unvoiced T.
+function defeatVoice(pitch){
+  if(!audio||muted)return;
+  const now=audio.currentTime+.08;
+  const source=audio.createOscillator();
+  source.type='sawtooth';
+  for(const [time,hz] of [[0,190],[.21,265],[.28,205],[.43,245],[.51,205],[.65,265],[.74,305],[1.12,163],[1.43,74]]){
+    source.frequency.linearRampToValueAtTime(hz*pitch,now+time);
+  }
+  const amp=audio.createGain();
+  for(const [time,level] of [[0,0],[.06,.42],[.22,.45],[.25,.02],[.29,.44],[.43,.37],[.46,.02],[.50,.48],[.63,.44],[.66,0],[.72,0],[.74,.6],[1.18,.49],[1.45,0]]){
+    amp.gain.linearRampToValueAtTime(level,now+time);
+  }
+  amp.connect(output);
+  const vowels=[[0,290,2260],[.11,780,1190],[.22,770,1220],[.26,400,1500],[.3,790,1220],[.43,780,1200],[.48,440,1700],[.53,510,2040],[.65,535,2030],[.73,795,1220],[1.44,660,1110]];
+  for(const index of [1,2]){
+    const filter=audio.createBiquadFilter();
+    filter.type='bandpass';
+    filter.Q.value=4;
+    for(const vowel of vowels)filter.frequency.linearRampToValueAtTime(vowel[index]*Math.sqrt(pitch),now+vowel[0]);
+    source.connect(filter).connect(amp);
+  }
+  const consonant=audio.createBufferSource();
+  consonant.buffer=shots[1];
+  const level=audio.createGain();
+  level.gain.value=.24;
+  consonant.connect(level).connect(output);
+  consonant.start(now+.69,0,.035);
+  playingCalls.add(source);
+  source.onended=()=>playingCalls.delete(source);
+  source.start(now);
+  source.stop(now+1.46);
 }

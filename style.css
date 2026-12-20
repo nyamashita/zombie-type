@@ -44,3 +44,9 @@ footer{color:#b8c4da;font:14px monospace;margin-top:8px}
 .word.runner::before{content:'⚡ 高速';position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding:.18cqw 1cqw;background:#ff784a;color:#200d21;font:bold 1.45cqw system-ui}
 .word.runner.active{border-color:#5affcc}
 .word.runner.miss{border-color:#ff2940}
+#result{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:1.65cqw;background:linear-gradient(#210813aa,#080818ef);animation:appear .36s ease-out}
+#result h2{font:1000 9cqw/1 monospace;color:#ff7761;letter-spacing:.045em;text-shadow:0 .55cqw #9e2133,0 1cqw #360e29}
+#stats{margin:0;color:#fff3da;font:bold 2cqw system-ui}
+#points{font:bold 3.3cqw monospace;color:#ffdf89}
+#home{margin-top:1.8cqw;font-size:1.8cqw;padding:1cqw 3cqw;background:#ffcf79;color:#211429;box-shadow:0 .4cqw #ac5030}
+@keyframes appear{from{opacity:0}to{opacity:1}}

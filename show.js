@@ -8,6 +8,10 @@ const mark={
   s:'00000 01111 10000 01110 00001 11110 00000'
 };
 function opening(t){
+  if(t>=2.75){
+    march(t-2.75);
+    return;
+  }
   box(0,0,512,288,'#080d21');
   for(let i=0;i<65;i++){
     const angle=i*2.4;
@@ -65,7 +69,7 @@ function scoreMusic(){
   }
   const now=audio.currentTime;
   const song=boss && mode==='play'?'hydra':mode==='play'?'road':'title';
-  const quiet=muted||!musicEnabled||mode==='pause'||document.hidden;
+  const quiet=(fallen && mode==='play')||muted||!musicEnabled||mode==='pause'||mode==='over'||mode==='defeat'||document.hidden;
   if(musicQuiet!==quiet){
     musicQuiet=quiet;
     musicBus.gain.setTargetAtTime(quiet?0:1,now,.02);
@@ -133,7 +137,7 @@ function neckScale(x,y,r,bright){
   }
   ctx.drawImage(scales.get(key),x-34,y-34);
 }
-function monster(t,boss,hit){
+function hydra(t,boss,hit){
   const ink='#100e29',deep='#114052',teal='#168481',light='#4cd9b0',gold='#ffbb54',cream='#fff1b3';
   const palette={k:ink,d:deep,t:teal,l:light,h:'#c3ffe2',w:cream,y:gold,g:'#b55b40',f:'#ff452b'};
   const rise=Math.max(0,1-boss.intro/2.2);
@@ -215,7 +219,7 @@ function reveal(t,boss){
     box(x,y,2,5,j%2?'#ffe39c':'#64f4bf');
   }
   if(p>.18 && p<.26)box(0,0,512,288,'#fff2b96b');
-  monster(t,boss,0);
+  drawBoss(t,boss,0);
   const band=Math.min(1,p*7,(1-p)*6);
   box(0,0,512,36*band,'#080c1d');
   box(0,288-36*band,512,36*band,'#080c1d');
@@ -224,6 +228,111 @@ function reveal(t,boss){
   ctx.textAlign='center';
   ctx.font='bold 17px sans-serif';
   ctx.fillStyle='#ffda86';
-  ctx.fillText('三つ首のヒュドラ',256,25);
+  ctx.fillText(bosses[boss.kind].name,256,25);
+  ctx.restore();
+}
+
+function march(t){
+  const progress=Math.min(1,t/4.3);
+  const zoom=1+progress*.66;
+  ctx.save();
+  ctx.translate(256,145);
+  ctx.scale(zoom,zoom);
+  ctx.translate(-256,-145);
+  scene(t);
+  // A torchlit gate at the end of the road.
+  box(228,117,56,39,'#1a1a36');
+  for(let x=228;x<284;x+=10)box(x,111,6,8,'#252546');
+  for(let j=0;j<6;j++){
+    const inset=Math.max(0,6-j*3);
+    box(244+inset,126+j*5,24-2*inset,6,'#080e20');
+  }
+  for(const side of [-1,1]){
+    const torch=256+side*19;
+    box(torch,137,2,11,'#0c101f');
+    disk(torch,136,7,'#ff8b422f');
+    box(torch-2,130+Math.sin(t*18)*2,5,8,'#ff7236');
+    box(torch-1,134,3,5,'#fff199');
+    for(let n=0;n<4;n++){
+      const depth=(n/4+t*.086)%1;
+      const y=160+depth*depth*110;
+      grave(256+side*(32+depth*depth*168),y,.6+2*depth);
+    }
+  }
+  ctx.restore();
+  const x=213+43*progress;
+  const foot=279-96*progress;
+  const step=Math.sin(t*10);
+  const ink='#0b1022',edge='#94aea4',armor='#47616a',shadow='#263340';
+  ctx.save();
+  ctx.translate(Math.round(x),Math.round(foot));
+  const size=3.7-2.45*progress;
+  ctx.scale(size,size);
+  box(-10,-1,20,2,'#111527');
+  for(const side of [-1,1]){
+    const leg=side*step;
+    const lift=Math.max(0,leg)*3;
+    box(side*4-3,-12,6,11-lift,ink);
+    box(side*4-2,-11,4,6-lift,armor);
+    box(side*4-3,-4-lift,6,2,shadow);
+    box(side*4-3,-2-lift,6,2,'#161526');
+  }
+  ctx.translate(0,-Math.abs(step));
+  // Rifle, shoulder plates and a travelling pack seen from behind.
+  line(3,-12,12,-33,2,ink);
+  line(5,-14,10,-25,3,shadow);
+  box(11,-32,3,1,edge);
+  box(-7,-22,14,13,ink);
+  box(-7,-12,14,2,'#8e5735');
+  for(const side of [-1,1]){
+    const y=-18+side*step;
+    box(side*8-2,y,4,9,ink);
+    box(side*8-2,y,4,6,armor);
+    box(side*7-3,-22,6,5,shadow);
+    box(side*7-3,-22,6,2,edge);
+  }
+  box(-6,-22,12,11,shadow);
+  box(-5,-21,10,9,'#736342');
+  box(-5,-21,10,3,'#ac9563');
+  box(-1,-20,2,4,'#43353a');
+  box(-6,-24,12,2,'#ff6636');
+  for(let i=0;i<16;i++)box(-6-i,-24+Math.sin(t*7+i*.45)*1.4+i*.23,1,3,'#c33139');
+  box(-5,-30,10,6,ink);
+  box(-6,-31,12,6,shadow);
+  box(-5,-33,10,5,armor);
+  box(-3,-34,6,1,edge);
+  box(-5,-32,2,3,edge);
+  box(-7,-28,14,2,ink);
+  box(-6,-28,12,1,armor);
+  ctx.restore();
+  if(t>3.2){
+    const rise=Math.min(1,(t-3.2)/1.25);
+    for(const side of [-1,1])zombie(256+side*(240-rise*50),462-rise*123,190,t,0,side+1);
+  }
+  box(0,0,512,17,ink);
+  box(0,271,512,17,ink);
+  if(t>4.55)box(0,0,512,288,'rgba(7,9,22,'+Math.min(1,(t-4.55)*3)+')');
+}
+
+function injury(power){
+  ctx.save();
+  ctx.globalAlpha=power;
+  box(0,0,512,288,'#bc002648');
+  for(let edge=0;edge<4;edge++){
+    const wide=edge%2===0;
+    for(let i=0;i<8;i++){
+      const size=(i+1)*6;
+      if(wide)box(0,edge===0?0:288-size,512,size,'#f3102738');
+      else box(edge===1?0:512-size,0,size,288,'#f3102738');
+    }
+  }
+  for(let i=0;i<3;i++){
+    const x=366+i*26;
+    line(x,32,x-141,228,5,'#ac0528');
+    line(x,32,x-104,177,2,'#ffcfb4');
+  }
+  ctx.font='bold 20px monospace';
+  ctx.fillStyle='#fff1e6';
+  ctx.fillText('-1',28,51);
   ctx.restore();
 }

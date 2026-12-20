@@ -53,7 +53,7 @@ let timer=0,spawnIn=0,kick=0,hurt=0,aim=0,last=0;
 let enemies=[],target=null,particles=[],recent=[];
 const quota=6;
 let round=1,cleared=0,boss=null,shake=0;
-let arrivals=0;
+let arrivals=0,fallen=null;
 function difficulty(){
   // Preserve a typing window for longer words as the waves accelerate.
   const pace=.40+.60*Math.pow(.81,round-1);
@@ -76,7 +76,9 @@ function bossHud(){
 function beginBoss(){
   const max=Math.min(8,3+round);
   const interval=difficulty().attack;
-  boss={max,hp:max,interval,time:interval,strike:0,stun:0,intro:2.2};
+  const kind=(round-1)%bosses.length;
+  el('boss').querySelector('strong').textContent=bosses[kind].name;
+  boss={kind,max,hp:max,interval,time:interval,strike:0,stun:0,intro:2.2};
   silenceCalls();
   cry('roar');
   impact(158,35,1.3);
@@ -86,10 +88,15 @@ function takeHit(){
   hp--;
   streak=0;
   hurt=1;
-  shake=.24;
-  impact(204,34,.48);
+  shake=.44;
+  damageSound();
   hud();
-  if(!hp)menu('over');
+  if(!hp){
+    mode='defeat';
+    bossHud();
+    el('targets').hidden=true;
+    record();
+  }
 }
 const pools=new Map();
 for(const word of dictionary){
@@ -170,7 +177,7 @@ function impact(start,end,duration){
 }
 function hud(){
   el('life').textContent='♥'.repeat(hp)+'♡'.repeat(5-hp);
-  el('wave').textContent='WAVE '+round+(boss?'　BOSS':'　ボスまで '+(quota-cleared)+'体');
+  el('wave').textContent=fallen?'WAVE '+(round-1)+' CLEAR!':'WAVE '+round+(boss?'　BOSS':'　ボスまで '+(quota-cleared)+'体');
   bossHud();
   el('score').textContent=streak+' COMBO　'+String(score).padStart(6,'0');
 }
@@ -181,6 +188,7 @@ function begin(){
     hp=5;
     round=1;
     arrivals=cleared=shake=0;
+    fallen=null;
     boss=null;
     recent=[];
     enemies=[];
@@ -196,21 +204,37 @@ function begin(){
   prepareSound();
 }
 el('start').onclick=begin;
-function menu(next){
-  mode=next;
-  silenceCalls();
+function showResult(){
+  mode='over';
+  el('stats').textContent='WAVE '+round+'　／　たおした数 '+kills+' 体';
+  el('points').textContent='スコア '+score;
+  el('result').hidden=false;
+  el('home').focus({preventScroll:true});
+  impact(300,53,1.25);
+}
+function showMenu(paused){
+  mode=paused?'pause':'title';
   bossHud();
-  const paused=next==='pause';
   el('menu').hidden=false;
   el('hud').hidden=el('targets').hidden=true;
   el('lengths').hidden=paused;
-  el('heading').textContent=paused?'ひと休み':'たおした数 '+kills+' 体　スコア '+score;
-  el('hint').textContent=paused?'Enter でつづける':'文字数を選んでもう一度';
-  el('start').textContent=paused?'▶　つづける　Enter':'▶　もう一度　Enter';
+  el('heading').textContent=paused?'ひと休み':'ひらがなの文字数';
+  el('hint').textContent=paused?'Enter でつづける':'半角英字で入力　し → shi / si　ち → chi / ti';
+  el('start').textContent=paused?'▶　つづける　Enter':'▶　ゲーム開始　Enter';
   el('start').focus({preventScroll:true});
-  if(!paused){record();score=0;}
 }
-function pause(){if(mode==='play')menu('pause');}
+el('home').onclick=()=>{
+  el('result').hidden=true;
+  score=0;
+  boss=null;
+  el('targets').replaceChildren();
+  showMenu(false);
+};
+function pause(){
+  if(mode!=='play')return;
+  silenceCalls();
+  showMenu(true);
+}
 window.addEventListener('blur',pause);
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)pause();
@@ -289,7 +313,7 @@ function typeKey(key){
   const {x,y,size}=boss?{x:256,y:245,size:138}:position(e);
   e.damage=Math.max(e.damage,e.input.length/(e.input.length+rest.length));
   shake=rest ? .054 : .15;
-  burst(x,y,size,!rest,!!boss);
+  burst(x,y,size,!rest && !boss,!!boss);
   if(!rest){
     remove(e);
     score+=50;
@@ -309,12 +333,13 @@ function typeKey(key){
         shake=.32;
         impact(186,30,.85);
         burst(x,y,210,true,true);
+        fallen=boss;
+        defeatVoice(bosses[boss.kind].pitch);
         boss=null;
-        cry('fall');
         round++;
         arrivals=0;
         cleared=0;
-        spawnIn=1.1;
+        spawnIn=1.65;
       }
     }else{
       kills++;
@@ -329,6 +354,14 @@ function typeKey(key){
 window.addEventListener('keydown',event=>{
   if(event.ctrlKey||event.metaKey||event.altKey||event.repeat||event.isComposing)return;
   const key=event.key;
+  if(mode==='defeat')return;
+  if(mode==='over'){
+    if(key==='Enter'){
+      event.preventDefault();
+      el('home').click();
+    }
+    return;
+  }
   if(mode==='opening'){
     if(['Enter','Escape',' '].includes(key)){
       event.preventDefault();
@@ -354,7 +387,7 @@ function update(dt){
   }
   particles=particles.filter(p=>p.life>0);
   kick=Math.max(0,kick-dt*7);
-  hurt=Math.max(0,hurt-dt*3);
+  hurt=Math.max(0,hurt-dt*1.65);
   if(!target&&!kick)aim*=Math.exp(-dt*7);
   shake=Math.max(0,shake-dt);
   if(boss){
@@ -381,7 +414,13 @@ function update(dt){
     if(seconds!==Math.ceil(boss.time*10)/10)bossHud();
   }else{
     spawnIn-=dt;
-    if(spawnIn<=0)spawn();
+    if(spawnIn<=0){
+      if(fallen){
+        fallen=null;
+        hud();
+      }
+      spawn();
+    }
   }
   for(const e of [...enemies]){
     if(!boss)e.depth+=dt/e.travel;
@@ -405,15 +444,23 @@ function frame(time){
   if(mode==='opening'){
     introTime+=dt;
     opening(introTime);
-    if(introTime>=2.85)skipOpening();
+    if(introTime>=7.65)skipOpening();
     requestAnimationFrame(frame);
     return;
   }
   if(mode==='play')update(dt);
-  if(mode==='play'){
+  if(mode==='defeat'){
+    timer+=dt;
+    hurt=Math.max(0,hurt-dt*1.65);
+    shake=Math.max(0,shake-dt);
+    if(boss)boss.strike=Math.max(0,boss.strike-dt);
+    if(!hurt)showResult();
+  }
+  if(mode==='play'||mode==='defeat'){
     ctx.save();
     ctx.translate(Math.round(shake*16*Math.sin(timer*94)),Math.round(shake*12*Math.cos(timer*121)));
     scene(timer);
+    if(fallen)collapse(timer,fallen,spawnIn);
     if(boss?.intro){
       reveal(timer,boss);
       effects();
@@ -424,7 +471,7 @@ function frame(time){
     for(const e of enemies){
       const {x,y,size}=position(e);
       if(boss){
-        monster(timer,boss,e.hit);
+        drawBoss(timer,boss,e.hit);
         e.label.style.top='33%';
         continue;
       }
@@ -437,7 +484,7 @@ function frame(time){
     if(boss)ctx.translate(47,13);
     gunView(gun,timer,kick,aim);
     ctx.restore();
-    if(hurt)box(0,0,512,288,'rgba(249,48,45,'+hurt*.29+')');
+    if(hurt)injury(hurt);
   }else{
     scene(time/1000);
     zombie(66,254,123,time/1000,0,0);
