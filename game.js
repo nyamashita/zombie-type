@@ -78,6 +78,7 @@ function menu(next, title, message, label) {
   document.querySelector('#title').textContent = title;
   document.querySelector('#message').textContent = message;
   start.textContent = label;
+  start.focus({preventScroll:true});
 }
 function pause() {
   if (mode === 'play') menu('pause', '一時停止', 'Enterでゲームに戻る', '再開 ［Enter］');
@@ -122,7 +123,9 @@ function spawn() {
   if (!candidates.length) return;
   const word = candidates[Math.floor(Math.random()*candidates.length)];
   const lanes = [0, -1, 1, -2, 2];
-  enemies.push({ word, typed:0, depth:0, lane:lanes[lane++ % lanes.length], hit:0 });
+  while (enemies.some(e => e.lane === lanes[lane % lanes.length])) lane++;
+  const freeLane = lanes[lane++ % lanes.length];
+  enemies.push({ word, typed:0, depth:0, lane:freeLane, hit:0 });
 }
 
 function update(dt) {
@@ -190,17 +193,21 @@ const sprite = [
 ];
 function zombie(e,index) {
   const s=1.15+e.depth*4.6;
-  const x=240+e.lane*(18+e.depth*32);
+  const x=240+e.lane*(53+e.depth*39);
   const y=135+e.depth*83-Math.abs(Math.sin(elapsed*8+e.lane))*s;
   rect(x-6*s,y-2,12*s,4,'#292e27');
   const palette={s:'#91a16b',d:'#465638',r:'#ff755d',j:['#6e5249','#536775','#66714e'][index%3],k:'#302c28',b:'#986248',p:'#343b40'};
   sprite.forEach((row,i) => [...row].forEach((pixel,j) => {
     if (palette[pixel]) rect(x+(j-6)*s,y+(i-15)*s,Math.ceil(s),Math.ceil(s),e.hit ? '#ef9c78' : palette[pixel]);
   }));
-  const nameY=y-15*s-6, width=e.word.length*7;
-  rect(x-width/2-4,nameY-11,width+8,15,target===e ? '#604d29' : '#141d1c');
-  label(e.word,x-width/2,nameY,'#f7f2df',12);
-  if(e.typed) label(e.word.slice(0,e.typed),x-width/2,nameY,'#ffd275',12);
+  const nameY=y-15*s-6, width=e.word.length*7.3;
+  const center = 240 + e.lane * 92;
+  if (Math.abs(x-center) > 6) {
+    poly('#afa890', [[center-1,nameY+3],[center+1,nameY+3],[x,y-15*s]]);
+  }
+  rect(center-width/2-4,nameY-11,width+8,15,target===e ? '#604d29' : '#141d1c');
+  label(e.word,center-width/2,nameY,'#f7f2df',12);
+  if(e.typed) label(e.word.slice(0,e.typed),center-width/2,nameY,'#ffd275',12);
 }
 
 function weaponView() {
